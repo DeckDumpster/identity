@@ -1,0 +1,4 @@
+[[check]]
+name = "fmt"
+run = "terraform fmt -check -recursive"
+budget_ms = 10000
