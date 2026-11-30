@@ -70,6 +70,10 @@ check "mcp.json allowlist is exactly the two Claude client URLs, each with a sou
   mj 'sorted(c["url"] for c in d["cimd_clients"])==["https://claude.ai/oauth/claude-code-client-metadata","https://claude.ai/oauth/mcp-oauth-client-metadata"] and all(c["source"] for c in d["cimd_clients"])'
 check "mcp.json declares the dumpstar API with the /mcp URL as its resource and CIMD access on" \
   mj 'any(a["resource"]=="https://star.dumpster.cards/mcp" and a["allow_cimd_clients"] and a["permissions"] for a in d["apis"])'
+check "mcp.json declares the deckdumpster API with the /mcp URL as its resource, mcp:use and CIMD access on" \
+  mj 'any(a["resource"]=="https://magic.dumpster.cards/mcp" and a["allow_cimd_clients"] and any(p["key"]=="mcp:use" for p in a["permissions"]) for a in d["apis"])'
+check "mcp.json declares each resource once" \
+  mj 'len({a["resource"].rstrip("/") for a in d["apis"]})==len(d["apis"])'
 check "deploy applies the MCP settings" grep -q 'apply-mcp.sh' "$root/deploy/deploy.sh"
 mf=$out/mcpfake; mkdir -p "$mf/bin"
 cat >"$mf/bin/curl" <<'FAKE'
@@ -117,8 +121,8 @@ mkdir -p "$mf/cfg"; printf 'k\n' >"$mf/cfg/pocket-id-api-key"
 echo '{"cfg":{"appName":"x","cimdUrlAllowlist":"[]"},"apis":[]}' >"$mf/state.json"
 export FAKE_STATE=$mf FAKE_LOG=$mf/log
 PATH=$mf/bin:$PATH "$root/deploy/apply-mcp.sh" "$mf/cfg" >"$mf/run1" 2>&1
-check "mcp first run sets the allowlist, creates the API and opens it to metadata clients" \
-  python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1]+"/state.json")); a=s["apis"][0]; sys.exit(0 if sorted(json.loads(s["cfg"]["cimdUrlAllowlist"]))==["https://claude.ai/oauth/claude-code-client-metadata","https://claude.ai/oauth/mcp-oauth-client-metadata"] and s["cfg"]["appName"]=="x" and a["resource"]=="https://star.dumpster.cards/mcp" and a["allowCimdClients"] and [p["allowedForCimdClients"] for p in a["permissions"]]==[True] else 1)' "$mf"
+check "mcp first run sets the allowlist, creates both APIs and opens them to metadata clients" \
+  python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1]+"/state.json")); by={a["resource"]:a for a in s["apis"]}; sys.exit(0 if sorted(json.loads(s["cfg"]["cimdUrlAllowlist"]))==["https://claude.ai/oauth/claude-code-client-metadata","https://claude.ai/oauth/mcp-oauth-client-metadata"] and s["cfg"]["appName"]=="x" and len(s["apis"])==2 and sorted(by)==["https://magic.dumpster.cards/mcp","https://star.dumpster.cards/mcp"] and all(a["allowCimdClients"] and [p["allowedForCimdClients"] for p in a["permissions"]]==[True] for a in by.values()) else 1)' "$mf"
 : >"$mf/log"
 PATH=$mf/bin:$PATH "$root/deploy/apply-mcp.sh" "$mf/cfg" >"$mf/run2" 2>&1
 check "mcp second run writes nothing" bash -c '! grep -Eq "^(PUT|POST) " "$1" && [ ! -s "$2" ]' _ "$mf/log" "$mf/run2"

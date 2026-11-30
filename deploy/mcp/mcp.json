@@ -19,6 +19,14 @@
         { "key": "mcp:use", "name": "Use MCP tools", "description": "Call the dumpstar MCP tools as the signed-in user" }
       ],
       "allow_cimd_clients": true
+    },
+    {
+      "name": "deckdumpster MCP",
+      "resource": "https://magic.dumpster.cards/mcp",
+      "permissions": [
+        { "key": "mcp:use", "name": "Use MCP tools", "description": "Call the deckdumpster MCP tools as the signed-in user" }
+      ],
+      "allow_cimd_clients": true
     }
   ]
 }
