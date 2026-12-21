@@ -27,6 +27,14 @@
         { "key": "mcp:use", "name": "Use MCP tools", "description": "Call the deckdumpster MCP tools as the signed-in user" }
       ],
       "allow_cimd_clients": true
+    },
+    {
+      "name": "hometwin MCP",
+      "resource": "https://house.gantt.pub/mcp",
+      "permissions": [
+        { "key": "mcp:use", "name": "Use MCP tools", "description": "Call the hometwin MCP tools as the signed-in user" }
+      ],
+      "allow_cimd_clients": true
     }
   ]
 }
